@@ -1,0 +1,12 @@
+# Python artifacts
+__pycache__/
+*.pyc
+
+# Local SQLite Database (Do NOT commit your personal financial data)
+*.sqlite3
+*.db
+
+# Environment variables (API keys, secrets)
+.env
+venv/
+.venv/

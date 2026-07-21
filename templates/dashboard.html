@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #fafafa;
+            --card-bg: #ffffff;
+            --border: #ddd;
+            --text: #222;
+            --accent: #4e79a7;
+            --danger: #e15759;
+            --safe: #59a14f;
+        }
+
+        [data-theme="dark"] {
+            --bg: #1b1b1f;
+            --card-bg: #26262c;
+            --border: #3a3a42;
+            --text: #eaeaea;
+            --accent: #6fa3d8;
+            --danger: #ff6b6f;
+            --safe: #6fcf6f;
+        }
+
+        body {
+            font-family: sans-serif;
+            margin: 30px;
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+        }
+
+        .left-panel {
+            flex: 1;
+            min-width: 320px;
+        }
+
+        .right-panel {
+            flex: 1;
+            min-width: 320px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            padding: 15px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .form-section {
+            background: var(--card-bg);
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        select,
+        input {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text);
+        }
+
+        select {
+            width: 100%;
+        }
+
+        .ratio-box {
+            margin-top: 15px;
+            font-weight: bold;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 18px;
+            background: var(--border);
+            border-radius: 9px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--safe);
+            width: 0%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            padding: 15px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            flex: 1 1 200px;   /* grow, shrink, but start from a shared 200px basis */
+            min-width: 0;      /* prevents long text from overriding flex sizing */
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .budget-banner {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 15px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 12px 18px;
+            border-radius: 6px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background: var(--card-bg);
+            color: var(--text);
+            padding: 20px;
+            border-radius: 8px;
+            width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .confirm-box {
+            width: 350px;
+            text-align: center;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .cancel-btn {
+            padding: 8px 14px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="top-bar">
+        <h2>Financial Dashboard</h2>
+        <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">☀️/🌙</button>
+    </div>
+        <div class="budget-banner">
+        Today's Daily Budget: <strong>Rs. {{ daily_budget }}</strong>
+    </div>
+
+    <div class="stats-container">
+        <div class="card">
+            <h4>Spent Today</h4>
+            <p>Rs. {{ today_spent }}</p>
+            <div class="progress-track">
+                <div class="progress-fill" id="budgetProgress"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h4>Remaining Budget</h4>
+            <p>Rs. {{ budget_remaining }}</p>
+        </div>
+        <div class="card">
+            <h4>Spent Last Week (This Day)</h4>
+            <p>Rs. {{ last_week_same_day_spent }}</p>
+        </div>
+    </div>
+
+    <div class="main-layout">
+
+        <div class="left-panel">
+            <div class="form-section">
+                <h3>Log an Expense</h3>
+                <form action="/add-expense" method="POST">
+                    <input type="number" step="0.01" name="amount" placeholder="Amount" required>
+                    <input type="text" name="category" placeholder="Category (e.g., Food)" required>
+                    <button type="submit">Log Expense</button>
+                </form>
+            </div>
+
+            <div class="form-section">
+                <h3>Update Daily Budget</h3>
+                <form action="/update-budget" method="POST">
+                    <input type="number" name="new_budget" placeholder="e.g. 1500" required>
+                    <button type="submit">Update</button>
+                </form>
+            </div>
+
+            <div class="form-section">
+                <h3>Recent Expenses</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="select-col" style="display:none;"></th>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in all_expenses[::-1] %}
+                        <tr>
+                            <td class="select-col" style="display:none;">
+                                <input type="checkbox" class="row-checkbox" value="{{ e.id }}">
+                            </td>
+                            <td>{{ e.date }}</td>
+                            <td>{{ e.category }}</td>
+                            <td>Rs. {{ e.amount }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <button class="delete-open-btn" id="deleteToggleBtn" onclick="toggleDeleteMode()">Delete Entries</button>
+                <button class="delete-btn" id="deleteSelectedBtn" style="display:none;" onclick="requestDeleteSelected()">Delete Selected</button>
+            </div>
+        </div>
+
+            <div class="right-panel">
+                <h3>Interactive Spending Trends</h3>
+                <div>
+                    <label>From:</label>
+                    <input type="date" id="dateFrom" onchange="updateChart()">
+                </div>
+                <div>
+                    <label>To:</label>
+                    <input type="date" id="dateTo" onchange="updateChart()">
+                </div>
+
+                <div class="controls">
+                    <div>
+                        <label>Filter Category:</label>
+                        <select id="categoryFilter" onchange="updateChart()">
+                            <option value="All">All Categories</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Highlight Spending Threshold:</label>
+                        <select id="amountThreshold" onchange="updateChart()">
+                            <option value="0-99999999">Show All Amounts</option>
+                            <option value="0-500">Rs. 0 – 500</option>
+                            <option value="500-1000">Rs. 500 – 1000</option>
+                            <option value="1000-99999999">Above Rs. 1000</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="spendingChart"></canvas>
+                </div>
+
+                <div id="ratioResult" class="ratio-box">
+                    Days exceeding filter criteria: Calculating...
+                </div>
+
+                <h3 style="margin-top:30px;">Spending by Category</h3>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        
+        <script>
+            const rawData = {{ all_expenses | tojson }};
+
+            const palette = [
+                '#4e79a7', '#f28e2b', '#e15759', '#76b7b2',
+                '#59a14f', '#edc948', '#b07aa1', '#ff9da7'
+            ];
+            const uniqueCategories = [...new Set(rawData.map(item => item.category))];
+            const categoryColors = {};
+            uniqueCategories.forEach((cat, i) => {
+                categoryColors[cat] = palette[i % palette.length];
+            });
+            // find earliest and latest dates present in the data, use them as default range bounds
+            const allDates = rawData.map(item => item.date).sort();
+            const earliestDate = allDates[0] || '';
+            const latestDate = allDates[allDates.length - 1] || '';
+
+            const dateFromInput = document.getElementById('dateFrom');
+            const dateToInput = document.getElementById('dateTo');
+            dateFromInput.min = earliestDate;
+            dateFromInput.max = latestDate;
+            dateFromInput.value = earliestDate;
+            dateToInput.min = earliestDate;
+            dateToInput.max = latestDate;
+            dateToInput.value = latestDate;
+            const categorySelect = document.getElementById('categoryFilter');
+            uniqueCategories.forEach(cat => {
+                let option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                categorySelect.appendChild(option);
+            });
+
+            const ctx = document.getElementById('spendingChart').getContext('2d');
+            let spendingChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'Daily Spending', data: [], backgroundColor: [] }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+            const ctx2 = document.getElementById('categoryChart').getContext('2d');
+            let categoryChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } },
+                    onClick: (evt, elements) => { /* unchanged */ }
+                }
+            });
+
+            function updateChart() {
+                const selectedCategory = document.getElementById('categoryFilter').value;
+                const [minVal, maxVal] = document.getElementById('amountThreshold').value.split('-').map(Number);
+                const fromDate = document.getElementById('dateFrom').value;
+                const toDate = document.getElementById('dateTo').value;
+
+                let dailyAggregates = {};
+                rawData.forEach(item => {
+                    const categoryMatches = selectedCategory === "All" || item.category === selectedCategory;
+                    const dateInRange = item.date >= fromDate && item.date <= toDate;
+                    if (categoryMatches && dateInRange) {
+                        dailyAggregates[item.date] = (dailyAggregates[item.date] || 0) + item.amount;
+                    }
+                });
+
+                // ...rest of the function stays exactly the same
+
+                const sortedDates = Object.keys(dailyAggregates).sort();
+                const graphValues = sortedDates.map(date => dailyAggregates[date]);
+
+                let totalDays = sortedDates.length;
+                let targetDaysCount = 0;
+
+                const colors = graphValues.map(value => {
+                    // value falls inside the selected band -> highlight in red
+                    if (value >= minVal && value <= maxVal && minVal !== 0) {
+                        targetDaysCount++;
+                        return 'rgba(255, 99, 132, 0.8)';
+                    }
+                    return 'rgba(54, 162, 235, 0.5)';
+                });
+
+                spendingChart.data.labels = sortedDates;
+                spendingChart.data.datasets[0].data = graphValues;
+                spendingChart.data.datasets[0].backgroundColor = colors;
+                spendingChart.update();
+
+                const ratioElement = document.getElementById('ratioResult');
+                if (minVal === 0 && maxVal >= 99999999) {
+                    ratioElement.textContent = "Select a specific range to see critical tracking ratios.";
+                } else if (totalDays === 0) {
+                    ratioElement.textContent = "No metrics logged corresponding to this specific track filter.";
+                } else {
+                    let ratioPercent = ((targetDaysCount / totalDays) * 100).toFixed(1);
+                    ratioElement.textContent = `${targetDaysCount} out of ${totalDays} total active tracking days (${ratioPercent}%) fall in the Rs. ${minVal}–${maxVal} range.`;
+                }
+                updateCategoryChart();
+            }
+
+            function updateCategoryChart() {
+                const fromDate = document.getElementById('dateFrom').value;
+                const toDate = document.getElementById('dateTo').value;
+
+                let categoryTotals = {};
+                rawData.forEach(item => {
+                    if (item.date >= fromDate && item.date <= toDate) {
+                        categoryTotals[item.category] = (categoryTotals[item.category] || 0) + item.amount;
+                    }
+                });
+
+                const labels = Object.keys(categoryTotals);
+                const values = labels.map(cat => categoryTotals[cat]);
+                const colors = labels.map(cat => categoryColors[cat]);
+
+                categoryChart.data.labels = labels;
+                categoryChart.data.datasets[0].data = values;
+                categoryChart.data.datasets[0].backgroundColor = colors;
+                categoryChart.update();
+            }
+
+            function updateProgressBar() {
+                const dailyBudget = {{ daily_budget }};
+                const todaySpent = {{ today_spent }};
+                const fillEl = document.getElementById('budgetProgress');
+
+                let percent = dailyBudget > 0 ? (todaySpent / dailyBudget) * 100 : 0;
+                percent = Math.min(percent, 100);
+
+                fillEl.style.width = percent + '%';
+                fillEl.style.backgroundColor = percent >= 100 ? 'var(--danger)' : 'var(--safe)';
+            }
+
+            function showToastIfPresent() {
+                const params = new URLSearchParams(window.location.search);
+                const msg = params.get('msg');
+                if (!msg) return;
+
+                const toast = document.getElementById('toast');
+                toast.textContent = msg.replace(/\+/g, ' ');
+                toast.classList.add('show');
+
+                setTimeout(() => toast.classList.remove('show'), 3000);
+            }
+
+            function toggleTheme() {
+                const html = document.documentElement;
+                const btn = document.getElementById('themeToggleBtn');
+                const isDark = html.getAttribute('data-theme') === 'dark';
+
+                html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+                btn.textContent = isDark ? '☀️/🌙' : '🌙/☀️';
+            }
+
+            // ---- MULTI-SELECT DELETE ----
+
+            function toggleDeleteMode() {
+                const selectCols = document.querySelectorAll('.select-col');
+                const isHidden = selectCols[0].style.display === 'none';
+
+                selectCols.forEach(col => {
+                    col.style.display = isHidden ? 'table-cell' : 'none';
+                });
+
+                document.getElementById('deleteSelectedBtn').style.display = isHidden ? 'inline-block' : 'none';
+                document.getElementById('deleteToggleBtn').textContent = isHidden ? 'Cancel' : 'Delete Entries';
+
+                if (!isHidden) {
+                    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+                }
+            }
+
+            let pendingDeleteIds = [];
+
+            function requestDeleteSelected() {
+                const checked = document.querySelectorAll('.row-checkbox:checked');
+                if (checked.length === 0) {
+                    alert('Select at least one entry to delete.');
+                    return;
+                }
+
+                pendingDeleteIds = Array.from(checked).map(cb => Number(cb.value));
+                document.getElementById('confirmText').textContent =
+                    `Delete ${pendingDeleteIds.length} selected expense(s)? This cannot be undone.`;
+                document.getElementById('confirmModal').style.display = 'flex';
+            }
+
+            function closeConfirmModal() {
+                document.getElementById('confirmModal').style.display = 'none';
+            }
+
+            async function executeConfirmedDelete() {
+                const response = await fetch('/delete-expenses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: pendingDeleteIds })
+                });
+
+                if (response.ok) {
+                    window.location.href = '/?msg=Expenses+deleted';
+                } else {
+                    alert('Something went wrong deleting the entries.');
+                }
+            }
+
+            updateChart();
+            updateCategoryChart();
+            updateProgressBar();
+            showToastIfPresent();
+        </script>
+
+        <!-- ---- CONFIRM DELETE POPUP ----
+            Hidden by default. Shown only when "Delete Selected" is clicked,
+            listing how many entries are about to be removed. -->
+        <div class="modal-backdrop" id="confirmModal">
+            <div class="modal-box confirm-box">
+                <p id="confirmText"></p>
+                <div class="confirm-actions">
+                    <button class="cancel-btn" onclick="closeConfirmModal()">Cancel</button>
+                    <button class="delete-btn" onclick="executeConfirmedDelete()">Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+</body>
+
+</html>
